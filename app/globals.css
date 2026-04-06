@@ -1,0 +1,42 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: system-ui, sans-serif;
+  background: #f5f5f3;
+  color: #1a1a1a;
+  min-height: 100vh;
+  transition: background 0.2s, color 0.2s;
+}
+
+/* ── Dark mode ── */
+body.dark { background: #111; color: #7b7b7b; }
+body.dark .nav { background: #222; }
+body.dark .nav-btn { color: #888; }
+body.dark .nav-btn.active { background: #333; color: #f0f0f0; border-color: rgba(255,255,255,0.1); }
+body.dark .card { background: #1e1e1e; border-color: rgba(255,255,255,0.08); color: #c61414; }
+body.dark .card:hover { border-color: rgba(255,255,255,0.2); }
+body.dark .form-input { background: #1e1e1e; border-color: rgba(255,255,255,0.12); color: #792525; }
+body.dark .freq-btn { background: #1e1e1e; border-color: rgba(255,255,255,0.1); color: #888; }
+body.dark .freq-btn.selected { border-color: #1D9E75; color: #5DCAA5; background: #0a2e22; }
+body.dark .add-btn { background: #1e1e1e; border-color: rgba(255,255,255,0.12); color: #888; }
+body.dark .stat-card { background: #222; }
+body.dark .stat-val { color: #363636; }
+body.dark .progress-bar-wrap { background: #222; }
+body.dark .week-day-dot { background: #222; }
+body.dark .theme-btn { background: #1e1e1e; color: #932525; border-color: rgba(255,255,255,0.12); }
+body.dark .habit-name { color: #3a3a3a; }
+body.dark .detail-name { color: #333333; }
+body.dark .greeting { color: #b62323; }
+body.dark .delete-btn:hover { background: #3a1a1a; color: #E24B4A; }
+/* Progreso - modo oscuro 
+body.dark .stat-val { color: #171616; }
+body.dark .progress-screen-text { color: #f0f0f0; }
+body.dark .habit-detail-card { background: #1e1e1e; border-color: rgba(255,255,255,0.08); }
+body.dark .habit-detail-card .name { color: #f0f0f0; }
+body.dark .habit-detail-card .stats { color: #aaa; }
+body.dark .week-stat-card { background: #222; }
+body.dark .week-stat-card .val { color: #f0f0f0; }*/

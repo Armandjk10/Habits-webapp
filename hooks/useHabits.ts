@@ -10,10 +10,15 @@ export function useHabits() {
   const [userId, setUserId] = useState<string | null>(null)
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      const uid = data.session?.user?.id ?? null
+    supabase.auth.onAuthStateChange((_event, session) => {
+      const uid = session?.user?.id ?? null
       setUserId(uid)
-      if (uid) loadData(uid)
+      if (uid) {
+        loadData(uid)
+      } else {
+        setHabits([])
+        setCompletions([])
+      }
     })
   }, [])
 

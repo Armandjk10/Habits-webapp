@@ -1,50 +1,84 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
+import { supabase } from '@/lib/supabase'
 
 const TODAY = new Date().toISOString().split('T')[0]
-const DEFAULT = { habits: [], completions: {} }
-
-function load() {
-  try { return JSON.parse(localStorage.getItem('habits_app') || JSON.stringify(DEFAULT)) }
-  catch { return DEFAULT }
-}
 
 export function useHabits() {
-  const [state, setState] = useState(DEFAULT)
-  useEffect(() => { setState(load()) }, [])
+  const [habits, setHabits] = useState<any[]>([])
+  const [completions, setCompletions] = useState<any[]>([])
+  const [userId, setUserId] = useState<string | null>(null)
 
-  const persist = useCallback((next: any) => {
-    setState(next)
-    localStorage.setItem('habits_app', JSON.stringify(next))
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      const uid = data.session?.user?.id ?? null
+      setUserId(uid)
+      if (uid) loadData(uid)
+    })
   }, [])
 
-  const addHabit = useCallback((habit: any) => {
-    persist({ ...state, habits: [...state.habits, { ...habit, id: 'h'+Date.now(), createdAt: TODAY }] })
-  }, [state, persist])
+  async function loadData(uid: string) {
+    const { data: h } = await supabase
+      .from('habits')
+      .select('*')
+      .eq('user_id', uid)
+      .order('created_at', { ascending: true })
+    setHabits(h || [])
 
-  const deleteHabit = useCallback((id: string) => {
-    persist({ ...state, habits: (state.habits as any[]).filter((h:any) => h.id !== id) })
-  }, [state, persist])
+    const { data: c } = await supabase
+      .from('completions')
+      .select('*')
+      .eq('user_id', uid)
+    setCompletions(c || [])
+  }
 
-  const toggleHabit = useCallback((id: string) => {
-    const day = (state.completions as any)[TODAY] || {}
-    persist({ ...state, completions: { ...state.completions, [TODAY]: { ...day, [id]: !day[id] } } })
-  }, [state, persist])
+  const addHabit = useCallback(async (habit: { name: string, freq: string, time: string }) => {
+    if (!userId) return
+    const { data } = await supabase
+      .from('habits')
+      .insert({ ...habit, user_id: userId })
+      .select()
+      .single()
+    if (data) setHabits(prev => [...prev, data])
+  }, [userId])
+
+  const deleteHabit = useCallback(async (id: string) => {
+    await supabase.from('habits').delete().eq('id', id)
+    setHabits(prev => prev.filter(h => h.id !== id))
+  }, [])
+
+  const toggleHabit = useCallback(async (id: string) => {
+    if (!userId) return
+    const exists = completions.find(c => c.habit_id === id && c.date === TODAY)
+    if (exists) {
+      await supabase.from('completions').delete().eq('id', exists.id)
+      setCompletions(prev => prev.filter(c => c.id !== exists.id))
+    } else {
+      const { data } = await supabase
+        .from('completions')
+        .insert({ habit_id: id, user_id: userId, date: TODAY })
+        .select()
+        .single()
+      if (data) setCompletions(prev => [...prev, data])
+    }
+  }, [userId, completions])
 
   const isCompleted = useCallback((id: string, date: string) => {
-    return !!((state.completions as any)[date]?.[id])
-  }, [state])
+    return completions.some(c => c.habit_id === id && c.date === date)
+  }, [completions])
 
   const calcStreak = useCallback((id: string) => {
     let streak = 0
     const d = new Date(TODAY)
     while (true) {
       const ds = d.toISOString().split('T')[0]
-      if ((state.completions as any)[ds]?.[id]) { streak++; d.setDate(d.getDate()-1) }
-      else break
+      if (completions.some(c => c.habit_id === id && c.date === ds)) {
+        streak++
+        d.setDate(d.getDate() - 1)
+      } else break
     }
     return streak
-  }, [state])
+  }, [completions])
 
-  return { habits: state.habits as any[], toggleHabit, addHabit, deleteHabit, isCompleted, calcStreak }
+  return { habits, toggleHabit, addHabit, deleteHabit, isCompleted, calcStreak }
 }
